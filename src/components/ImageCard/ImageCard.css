@@ -1,0 +1,120 @@
+.card {
+  position: relative;
+  break-inside: avoid;
+  margin-bottom: 18px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #ddd;
+  box-shadow: var(--shadow);
+}
+
+.card__image {
+  width: 100%;
+  height: auto;
+}
+
+.card__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.12));
+  color: white;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.card:hover .card__overlay,
+.card:focus-within .card__overlay {
+  opacity: 1;
+}
+
+.card__top,
+.card__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card__likes,
+.card__stats span {
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  font-size: 0.88rem;
+}
+
+.card__stats {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.card__author {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card__author-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.card__author-name,
+.card__author-username {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card__author-username {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.card__avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.card__download,
+.card__stats-button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: white;
+  color: var(--text);
+  font-weight: 700;
+  transition: transform 0.2s ease;
+}
+
+.card__stats-button {
+  background: var(--brand);
+  color: white;
+}
+
+.card__download:hover,
+.card__stats-button:hover {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 520px) {
+  .card__bottom {
+    align-items: flex-end;
+  }
+
+  .card__download,
+  .card__stats-button {
+    padding-inline: 12px;
+  }
+}

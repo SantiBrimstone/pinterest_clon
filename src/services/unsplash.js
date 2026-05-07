@@ -14,8 +14,7 @@ async function apiFetch(endpoint) {
   });
 
   if (!response.ok) {
-    const message = `Error ${response.status}: ${response.statusText}`;
-    throw new Error(message);
+    throw new Error(`Error ${response.status}: ${response.statusText}`);
   }
 
   return response.json();

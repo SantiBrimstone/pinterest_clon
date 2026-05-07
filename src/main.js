@@ -1,7 +1,9 @@
-import './styles/style.css';
-import { createHeader } from './components/Header.js';
-import { createGallery } from './components/Gallery.js';
-import { createStatusBar } from './components/StatusBar.js';
+import './styles/global.css';
+import { createHeader } from './components/Header/Header.js';
+import { createGallery } from './components/Gallery/Gallery.js';
+import { createStatusBar } from './components/StatusBar/StatusBar.js';
+import { createLoadMoreButton } from './components/LoadMoreButton/LoadMoreButton.js';
+import { appState, nextPage, resetPagination } from './state/appState.js';
 import {
   getEditorialPhotos,
   getPhotoStats,
@@ -11,16 +13,8 @@ import {
 
 const app = document.querySelector('#app');
 
-const state = {
-  initialPhotos: [],
-  currentPhotos: [],
-  currentQuery: '',
-  statsCache: new Map(),
-  isLoading: false,
-};
-
 const gallery = createGallery({
-  onHoverCard: handleHoverCard,
+  onRequestStats: handleRequestStats,
   onDownload: handleDownload,
 });
 
@@ -29,20 +23,23 @@ const header = createHeader({
   onSearch: handleSearch,
   onReset: resetToInitialState,
 });
+const loadMoreButton = createLoadMoreButton({ onClick: loadMorePhotos });
 
-app.append(header.element, statusBar.element, gallery.element);
+app.append(header.element, statusBar.element, gallery.element, loadMoreButton.element);
 
 init();
 
 async function init() {
   setLoading(true, 'Cargando imágenes iniciales...');
+  resetPagination();
 
   try {
-    const photos = await getEditorialPhotos();
-    state.initialPhotos = photos;
-    state.currentPhotos = photos;
+    const photos = await getEditorialPhotos(appState.currentPage, appState.perPage);
+    appState.initialPhotos = photos;
+    appState.currentPhotos = photos;
     gallery.render(photos);
-    statusBar.setMessage('Mostrando la carga inicial del proyecto.');
+    loadMoreButton.show();
+    statusBar.setMessage(`Mostrando la carga inicial del proyecto: ${photos.length} imágenes.`);
   } catch (error) {
     showError(error.message);
   } finally {
@@ -58,20 +55,21 @@ async function handleSearch(rawQuery) {
     return;
   }
 
-  state.currentQuery = query;
+  appState.currentQuery = query;
+  resetPagination();
   setLoading(true, `Buscando “${query}”...`);
 
   try {
-    const photos = await searchPhotos(query);
-    state.currentPhotos = photos;
+    const photos = await searchPhotos(query, appState.currentPage, appState.perPage);
+    appState.currentPhotos = photos;
+    gallery.render(photos);
+    loadMoreButton.show();
 
-    if (!photos.length) {
-      gallery.render([]);
-      statusBar.setMessage(`No se encontraron resultados para “${query}”.`);
-    } else {
-      gallery.render(photos);
-      statusBar.setMessage(`Resultados para “${query}”: ${photos.length} imágenes.`);
-    }
+    statusBar.setMessage(
+      photos.length
+        ? `Resultados para “${query}”: ${photos.length} imágenes.`
+        : `No se encontraron resultados para “${query}”.`
+    );
   } catch (error) {
     showError(error.message);
   } finally {
@@ -80,22 +78,54 @@ async function handleSearch(rawQuery) {
   }
 }
 
+async function loadMorePhotos() {
+  if (appState.isLoading) return;
+
+  const page = nextPage();
+  const query = appState.currentQuery;
+  setLoading(true, `Cargando página ${page}...`);
+
+  try {
+    const newPhotos = query
+      ? await searchPhotos(query, page, appState.perPage)
+      : await getEditorialPhotos(page, appState.perPage);
+
+    appState.currentPhotos = [...appState.currentPhotos, ...newPhotos];
+    gallery.append(newPhotos);
+
+    if (!newPhotos.length) {
+      loadMoreButton.hide();
+      statusBar.setMessage('No hay más imágenes para mostrar.');
+      return;
+    }
+
+    statusBar.setMessage(`Página ${page} cargada. Total: ${appState.currentPhotos.length} imágenes.`);
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
 function resetToInitialState() {
-  state.currentQuery = '';
-  gallery.render(state.initialPhotos);
+  appState.currentQuery = '';
+  resetPagination();
+  appState.currentPhotos = appState.initialPhotos;
+  gallery.render(appState.initialPhotos);
+  loadMoreButton.show();
   statusBar.setMessage('Has vuelto al estado inicial de la página.');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-async function handleHoverCard(photoId, cardApi) {
-  if (state.statsCache.has(photoId)) {
-    cardApi.updateStats(state.statsCache.get(photoId));
+async function handleRequestStats(photoId, cardApi) {
+  if (appState.statsCache.has(photoId)) {
+    cardApi.updateStats(appState.statsCache.get(photoId));
     return;
   }
 
   try {
     const stats = await getPhotoStats(photoId);
-    state.statsCache.set(photoId, stats);
+    appState.statsCache.set(photoId, stats);
     cardApi.updateStats(stats);
   } catch (error) {
     cardApi.showStatsFallback();
@@ -112,8 +142,9 @@ async function handleDownload(photo) {
 }
 
 function setLoading(isLoading, message = '') {
-  state.isLoading = isLoading;
+  appState.isLoading = isLoading;
   gallery.setLoading(isLoading);
+  loadMoreButton.setLoading(isLoading);
 
   if (message) {
     statusBar.setMessage(message);
