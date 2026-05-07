@@ -1,4 +1,4 @@
-# Pinterest Clone - Refactorizado
+# Pinterest Clone 
 
 Proyecto desarrollado con Vite + JavaScript Vanilla utilizando la API de Unsplash.
 
